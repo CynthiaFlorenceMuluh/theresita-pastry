@@ -23,6 +23,7 @@ function innerTitle(pathname: string): string | null {
   if (pathname === "/contact") return "Contact";
   if (pathname === "/occasions") return "Occasions";
   if (pathname === "/privacy") return "Privacy";
+  if (pathname === "/admin") return "Admin";
   return bakery.shortName;
 }
 

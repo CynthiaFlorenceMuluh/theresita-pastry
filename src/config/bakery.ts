@@ -144,6 +144,8 @@ export type Product = {
   photo: "bakery" | "sample";
   featured?: boolean;
   available: boolean;
+  visible?: boolean;
+  sortOrder?: number;
   occasions: OccasionId[];
   requiresOptions?: boolean;
   sizes?: ProductSize[];

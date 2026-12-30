@@ -1,7 +1,8 @@
 import { useMemo } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { MessagePreview } from "../components/MessagePreview";
-import { bakery, getProduct } from "../config/bakery";
+import { bakery } from "../config/bakery";
+import { getProduct } from "../lib/catalogStore";
 import { cartLineTotal, useCart } from "../lib/cart";
 import { deliveryFeeCopy, formatPrice } from "../lib/format";
 import { buildStandardOrderMessage, lineDisplayOptions, whatsappUrl } from "../lib/messages";

@@ -1,0 +1,154 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: products
+// Document ID: product slug
+// Fields:
+//   - name: string (required, 1-80)
+//   - category: string (required, cakes|cupcakes|savoury|doughnuts|cookies|bread|treats)
+//   - priceXaf: int (required, 0-10000000)
+//   - description: string (required, 0-2000)
+//   - shortDescription: string (required, 0-180)
+//   - image: string (required, 1-400000; path or data URL)
+//   - alt: string (required, 1-180)
+//   - photo: string (required, bakery|sample)
+//   - featured: bool (required)
+//   - available: bool (required)
+//   - visible: bool (required)
+//   - sortOrder: int (required, 0-10000)
+//   - unit: string (required, 1-40)
+//   - occasions: list (required, max 4 strings)
+//   - requiresOptions: bool (optional)
+//   - sizes: list (optional, max 6 maps)
+//   - fillings: list (optional, max 8 strings)
+//   - allowMessage: bool (optional)
+//
+// Collection: gallery
+// Document ID: gallery slug
+// Fields:
+//   - src: string (required, 1-400000)
+//   - alt: string (required, 1-180)
+//   - caption: string (required, 1-80)
+//   - sortOrder: int (required, 0-10000)
+//   - visible: bool (required)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAllowlistedAdmin() {
+      return isAuthenticated()
+        && request.auth.token.email in [
+          "fontherese6@gmail.com",
+          "cynthiaflorencemuluh@gmail.com"
+        ]
+        && (
+          request.auth.token.email_verified == true
+          || request.auth.token.email in [
+            "fontherese6@gmail.com",
+            "cynthiaflorencemuluh@gmail.com"
+          ]
+        );
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function validString(field, minLen, maxLen) {
+      return request.resource.data[field] is string
+        && request.resource.data[field].size() >= minLen
+        && request.resource.data[field].size() <= maxLen;
+    }
+
+    function validOptionalBool(field) {
+      return !(field in request.resource.data) || request.resource.data[field] is bool;
+    }
+
+    function validOccasions() {
+      return request.resource.data.occasions is list
+        && request.resource.data.occasions.size() <= 4;
+    }
+
+    function isValidProduct() {
+      return hasOnlyAllowedFields([
+          "name", "category", "priceXaf", "description", "shortDescription",
+          "image", "alt", "photo", "featured", "available", "visible",
+          "sortOrder", "unit", "occasions", "requiresOptions", "sizes",
+          "fillings", "allowMessage"
+        ])
+        && hasRequiredFields([
+          "name", "category", "priceXaf", "description", "shortDescription",
+          "image", "alt", "photo", "featured", "available", "visible",
+          "sortOrder", "unit", "occasions"
+        ])
+        && validString("name", 1, 80)
+        && request.resource.data.category in [
+          "cakes", "cupcakes", "savoury", "doughnuts", "cookies", "bread", "treats"
+        ]
+        && request.resource.data.priceXaf is int
+        && request.resource.data.priceXaf >= 0
+        && request.resource.data.priceXaf <= 10000000
+        && validString("description", 0, 2000)
+        && validString("shortDescription", 0, 180)
+        && validString("image", 1, 400000)
+        && validString("alt", 1, 180)
+        && request.resource.data.photo in ["bakery", "sample"]
+        && request.resource.data.featured is bool
+        && request.resource.data.available is bool
+        && request.resource.data.visible is bool
+        && request.resource.data.sortOrder is int
+        && request.resource.data.sortOrder >= 0
+        && request.resource.data.sortOrder <= 10000
+        && validString("unit", 1, 40)
+        && validOccasions()
+        && validOptionalBool("requiresOptions")
+        && validOptionalBool("allowMessage")
+        && (!("sizes" in request.resource.data) || (
+          request.resource.data.sizes is list && request.resource.data.sizes.size() <= 6
+        ))
+        && (!("fillings" in request.resource.data) || (
+          request.resource.data.fillings is list && request.resource.data.fillings.size() <= 8
+        ));
+    }
+
+    function isValidGalleryItem() {
+      return hasOnlyAllowedFields(["src", "alt", "caption", "sortOrder", "visible"])
+        && hasRequiredFields(["src", "alt", "caption", "sortOrder", "visible"])
+        && validString("src", 1, 400000)
+        && validString("alt", 1, 180)
+        && validString("caption", 1, 80)
+        && request.resource.data.sortOrder is int
+        && request.resource.data.sortOrder >= 0
+        && request.resource.data.sortOrder <= 10000
+        && request.resource.data.visible is bool;
+    }
+
+    match /products/{productId} {
+      allow read: if resource.data.visible == true || isAllowlistedAdmin();
+      allow create, update: if isAllowlistedAdmin() && isValidProduct();
+      allow delete: if isAllowlistedAdmin();
+    }
+
+    match /gallery/{itemId} {
+      allow read: if resource.data.visible == true || isAllowlistedAdmin();
+      allow create, update: if isAllowlistedAdmin() && isValidGalleryItem();
+      allow delete: if isAllowlistedAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

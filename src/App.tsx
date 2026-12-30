@@ -17,6 +17,8 @@ import { OrderDetailsPage } from "./pages/OrderDetailsPage";
 import { OrderReviewPage } from "./pages/OrderReviewPage";
 import { PrivacyPage } from "./pages/PrivacyPage";
 import { ProductPage } from "./pages/ProductPage";
+import { AdminPage } from "./pages/AdminPage";
+import { CatalogProvider } from "./lib/catalog";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -116,6 +118,7 @@ function AppShell() {
           <Route path="/custom-cakes/handoff" element={<HandoffPage kind="custom" />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/admin" element={<AdminPage />} />
           <Route path="/order" element={<Navigate to="/cart" replace />} />
           <Route path="/custom-cake" element={<Navigate to="/custom-cakes" replace />} />
           <Route path="/about" element={<Navigate to="/" replace />} />
@@ -161,9 +164,11 @@ function AppShell() {
 export default function App() {
   return (
     <HashRouter>
-      <CartProvider>
-        <AppShell />
-      </CartProvider>
+      <CatalogProvider>
+        <CartProvider>
+          <AppShell />
+        </CartProvider>
+      </CatalogProvider>
     </HashRouter>
   );
 }

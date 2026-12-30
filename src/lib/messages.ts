@@ -1,4 +1,5 @@
-import { bakery, getProduct, type Product } from "../config/bakery";
+import { bakery, type Product } from "../config/bakery";
+import { getProduct } from "./catalogStore";
 import { formatPrice } from "./format";
 import { formatScheduleLabel } from "./schedule";
 
