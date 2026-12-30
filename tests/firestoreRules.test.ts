@@ -80,6 +80,46 @@ test("verified allowlisted users can write valid products and read hidden ones",
   await assertFails(setDoc(doc(db, "products/bad-cake"), { ...validProduct, priceXaf: -4 }));
 });
 
+test("the admin form payload with a photo data URL is accepted", async () => {
+  const db = adminDb("cynthiaflorencemuluh@gmail.com", true);
+  const image = `data:image/webp;base64,${"A".repeat(1200)}`;
+  const payload = {
+    ...validProduct,
+    name: "Live Repro Cake",
+    image,
+    alt: "Live Repro Cake",
+    occasions: [],
+    unit: "each",
+    sortOrder: 0,
+  };
+  assert.equal(Number.isInteger(payload.priceXaf), true);
+  assert.equal(payload.image.length < 400000, true);
+  assert.deepEqual(Object.keys(payload).sort(), [
+    "alt",
+    "available",
+    "category",
+    "description",
+    "featured",
+    "image",
+    "name",
+    "occasions",
+    "photo",
+    "priceXaf",
+    "shortDescription",
+    "sortOrder",
+    "unit",
+    "visible",
+  ]);
+  await assertSucceeds(setDoc(doc(db, "products/live-repro-cake"), payload));
+  await assertFails(setDoc(doc(db, "products/float-price"), { ...payload, priceXaf: 18000.5 }));
+  await assertFails(setDoc(doc(db, "products/extra-id"), { ...payload, id: "extra-id" }));
+});
+
+test("unverified tokens cannot write even if the account email is allowlisted", async () => {
+  const db = adminDb("cynthiaflorencemuluh@gmail.com", false);
+  await assertFails(setDoc(doc(db, "products/stale-token-cake"), validProduct));
+});
+
 test("rules require email verification even when the email matches", () => {
   const rules = readFileSync("firestore.rules", "utf8");
   assert.match(rules, /email_verified == true/);

@@ -3,10 +3,11 @@ import { collection, getDocs, query, where } from "firebase/firestore";
 import { isFirebaseConfigured } from "../config/firebase";
 import {
   galleryFromDoc,
+  mergePublicGallery,
+  mergePublicProducts,
   productFromDoc,
   sortGallery,
   sortProducts,
-  staticProductsForPublic,
   type GalleryItem,
 } from "./catalogMap";
 import { getCatalogSnapshot, getStaticCatalog, setCatalogSnapshot, subscribeCatalog } from "./catalogStore";
@@ -42,8 +43,8 @@ async function loadRemoteCatalog(): Promise<Omit<CatalogContextValue, "revision"
   if (products.length === 0 && gallery.length === 0) return null;
   const fallback = getStaticCatalog();
   return {
-    products: products.length > 0 ? staticProductsForPublic(products) : fallback.products,
-    gallery: gallery.length > 0 ? gallery : fallback.gallery,
+    products: mergePublicProducts(fallback.products, products),
+    gallery: mergePublicGallery(fallback.gallery, gallery),
     source: "firestore",
   };
 }
@@ -85,4 +86,17 @@ export function useCatalog(): CatalogContextValue {
   const value = useContext(CatalogContext);
   if (!value) throw new Error("useCatalog must be used within CatalogProvider");
   return value;
+}
+
+export async function refreshPublicCatalog(): Promise<void> {
+  if (!isFirebaseConfigured()) {
+    setCatalogSnapshot(getStaticCatalog());
+    return;
+  }
+  try {
+    const remote = await loadRemoteCatalog();
+    setCatalogSnapshot(remote ?? getStaticCatalog());
+  } catch {
+    setCatalogSnapshot(getStaticCatalog());
+  }
 }

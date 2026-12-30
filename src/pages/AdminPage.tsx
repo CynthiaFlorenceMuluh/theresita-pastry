@@ -16,9 +16,12 @@ import {
   importStaticMenu,
   listAdminGallery,
   listAdminProducts,
+  refreshAdminSession,
   saveAdminGalleryItem,
   saveAdminProduct,
 } from "../lib/adminApi";
+import { describeAdminError } from "../lib/adminErrors";
+import { refreshPublicCatalog } from "../lib/catalog";
 import { type GalleryItem } from "../lib/catalogMap";
 import { compressImage } from "../lib/compressImage";
 import { getFirebaseServices } from "../lib/firebaseApp";
@@ -57,7 +60,9 @@ export function AdminPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState("");
+  const [saveError, setSaveError] = useState("");
   const [notice, setNotice] = useState("");
+  const [authEpoch, setAuthEpoch] = useState(0);
   const [products, setProducts] = useState<Product[]>([]);
   const [gallery, setGallery] = useState<GalleryItem[]>([]);
   const [editing, setEditing] = useState<Product | null>(null);
@@ -72,8 +77,19 @@ export function AdminPage() {
     const services = getFirebaseServices();
     if (!services) return;
     return onAuthStateChanged(services.auth, (next) => {
-      setUser(next);
-      setReady(true);
+      void (async () => {
+        if (next) {
+          try {
+            await next.reload();
+            await next.getIdToken(true);
+          } catch {
+            // Save and list calls refresh the token again and show a clear error if it is still stale.
+          }
+        }
+        setUser(services.auth.currentUser);
+        setAuthEpoch((value) => value + 1);
+        setReady(true);
+      })();
     });
   }, []);
 
@@ -81,14 +97,15 @@ export function AdminPage() {
     const [nextProducts, nextGallery] = await Promise.all([listAdminProducts(), listAdminGallery()]);
     setProducts(nextProducts);
     setGallery(nextGallery);
+    await refreshPublicCatalog();
   }
 
   useEffect(() => {
     if (!verifiedAdmin) return;
     refresh().catch((error: unknown) => {
-      setAuthError(error instanceof Error ? error.message : "Could not load the admin data.");
+      setAuthError(describeAdminError(error, "Could not load the admin data."));
     });
-  }, [verifiedAdmin]);
+  }, [verifiedAdmin, authEpoch]);
 
   async function onSignIn(event: FormEvent) {
     event.preventDefault();
@@ -155,13 +172,15 @@ export function AdminPage() {
       await current.getIdToken(true);
       const refreshed = getFirebaseServices()?.auth.currentUser ?? null;
       setUser(refreshed);
+      setAuthEpoch((value) => value + 1);
       if (!refreshed?.emailVerified) {
         setAuthError("This email is not verified yet. Open the link in your inbox, then tap I've verified again.");
         return;
       }
+      await refreshAdminSession();
       setNotice("Email verified. You can manage the menu now.");
-    } catch {
-      setAuthError("Could not refresh the sign-in. Try I've verified again.");
+    } catch (error) {
+      setAuthError(describeAdminError(error, "Could not refresh the sign-in. Try I've verified again."));
     }
   }
 
@@ -186,7 +205,8 @@ export function AdminPage() {
       const compressed = await compressImage(file, (percent, label) => setProgress({ label, percent }));
       apply(compressed.dataUrl);
     } catch (error) {
-      setAuthError(error instanceof Error ? error.message : "Could not compress that photo.");
+      setSaveError(describeAdminError(error, "Could not compress that photo."));
+      setAuthError(describeAdminError(error, "Could not compress that photo."));
     } finally {
       setBusy(false);
       window.setTimeout(() => setProgress(null), 600);
@@ -198,11 +218,14 @@ export function AdminPage() {
     if (!editing) return;
     setBusy(true);
     setAuthError("");
+    setSaveError("");
     try {
       const id = editing.id || slugify(editing.name) || `item-${Date.now()}`;
       await saveAdminProduct({
         ...editing,
         id,
+        priceXaf: Math.round(Number(editing.priceXaf) || 0),
+        sortOrder: Math.round(Number(editing.sortOrder) || 0),
         shortDescription: editing.shortDescription || editing.description.slice(0, 180),
         alt: editing.alt || editing.name,
       });
@@ -210,7 +233,9 @@ export function AdminPage() {
       await refresh();
       setNotice("Product saved.");
     } catch (error) {
-      setAuthError(error instanceof Error ? error.message : "Could not save that product.");
+      const message = describeAdminError(error, "Could not save that product.");
+      setSaveError(message);
+      setAuthError(message);
     } finally {
       setBusy(false);
     }
@@ -221,6 +246,7 @@ export function AdminPage() {
     if (!galleryDraft) return;
     setBusy(true);
     setAuthError("");
+    setSaveError("");
     try {
       const id = galleryDraft.id || `gallery-${Date.now()}`;
       await saveAdminGalleryItem({ ...galleryDraft, id });
@@ -228,7 +254,9 @@ export function AdminPage() {
       await refresh();
       setNotice("Gallery photo saved.");
     } catch (error) {
-      setAuthError(error instanceof Error ? error.message : "Could not save that gallery photo.");
+      const message = describeAdminError(error, "Could not save that gallery photo.");
+      setSaveError(message);
+      setAuthError(message);
     } finally {
       setBusy(false);
     }
@@ -343,7 +371,16 @@ export function AdminPage() {
         </button>
       </div>
       <p className="lead">Signed in as {user.email}. Changes appear on the public site after you save.</p>
-      {authError && <p className="field-error">{authError}</p>}
+      {authError && (
+        <p className="field-error" role="alert">
+          {authError}
+        </p>
+      )}
+      {saveError && saveError !== authError && (
+        <p className="field-error" role="alert">
+          {saveError}
+        </p>
+      )}
       {notice && <p className="success-note">{notice}</p>}
       {progress && (
         <div className="upload-progress" role="status">
@@ -368,12 +405,15 @@ export function AdminPage() {
           onClick={async () => {
             setBusy(true);
             setAuthError("");
+            setSaveError("");
             try {
               const result = await importStaticMenu((label, percent) => setProgress({ label, percent }));
               await refresh();
               setNotice(`Imported ${result.products} products and ${result.gallery} gallery photos.`);
             } catch (error) {
-              setAuthError(error instanceof Error ? error.message : "Could not import the current menu.");
+              const message = describeAdminError(error, "Could not import the current menu.");
+              setSaveError(message);
+              setAuthError(message);
             } finally {
               setBusy(false);
               setProgress(null);
@@ -458,6 +498,11 @@ export function AdminPage() {
             />
             Sold out
           </label>
+          {saveError && (
+            <p className="field-error" role="alert">
+              {saveError}
+            </p>
+          )}
           <button className="btn btn-primary btn-block" type="submit" disabled={busy || !editing.image}>
             Save product
           </button>
@@ -488,8 +533,16 @@ export function AdminPage() {
                   className="btn btn-secondary"
                   type="button"
                   onClick={async () => {
-                    await saveAdminProduct({ ...product, visible: product.visible === false });
-                    await refresh();
+                    setSaveError("");
+                    setAuthError("");
+                    try {
+                      await saveAdminProduct({ ...product, visible: product.visible === false });
+                      await refresh();
+                    } catch (error) {
+                      const message = describeAdminError(error, "Could not update that product.");
+                      setSaveError(message);
+                      setAuthError(message);
+                    }
                   }}
                 >
                   {product.visible === false ? "Show" : "Hide"}
@@ -498,8 +551,16 @@ export function AdminPage() {
                   className="btn btn-secondary"
                   type="button"
                   onClick={async () => {
-                    await saveAdminProduct({ ...product, available: !product.available });
-                    await refresh();
+                    setSaveError("");
+                    setAuthError("");
+                    try {
+                      await saveAdminProduct({ ...product, available: !product.available });
+                      await refresh();
+                    } catch (error) {
+                      const message = describeAdminError(error, "Could not update that product.");
+                      setSaveError(message);
+                      setAuthError(message);
+                    }
                   }}
                 >
                   {product.available ? "Mark sold out" : "Mark available"}
@@ -508,8 +569,16 @@ export function AdminPage() {
                   className="btn btn-danger"
                   type="button"
                   onClick={async () => {
-                    await deleteAdminProduct(product.id);
-                    await refresh();
+                    setSaveError("");
+                    setAuthError("");
+                    try {
+                      await deleteAdminProduct(product.id);
+                      await refresh();
+                    } catch (error) {
+                      const message = describeAdminError(error, "Could not delete that product.");
+                      setSaveError(message);
+                      setAuthError(message);
+                    }
                   }}
                 >
                   Delete
@@ -563,6 +632,11 @@ export function AdminPage() {
               />
             </label>
             {galleryDraft.src && <img className="admin-preview" src={galleryDraft.src} alt="Gallery preview" />}
+            {saveError && (
+              <p className="field-error" role="alert">
+                {saveError}
+              </p>
+            )}
             <button className="btn btn-primary btn-block" type="submit" disabled={busy || !galleryDraft.src}>
               Save gallery photo
             </button>
@@ -581,8 +655,16 @@ export function AdminPage() {
                   className="btn btn-danger"
                   type="button"
                   onClick={async () => {
-                    await deleteAdminGalleryItem(item.id);
-                    await refresh();
+                    setSaveError("");
+                    setAuthError("");
+                    try {
+                      await deleteAdminGalleryItem(item.id);
+                      await refresh();
+                    } catch (error) {
+                      const message = describeAdminError(error, "Could not remove that gallery photo.");
+                      setSaveError(message);
+                      setAuthError(message);
+                    }
                   }}
                 >
                   Remove

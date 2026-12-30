@@ -6,6 +6,7 @@ import {
   setDoc,
 } from "firebase/firestore";
 import { creations, products, type Product } from "../config/bakery";
+import { canManageBakery } from "../config/firebase";
 import {
   assertDocSize,
   galleryFromDoc,
@@ -19,14 +20,29 @@ import {
 import { compressImageFromUrl } from "./compressImage";
 import { getFirebaseServices } from "./firebaseApp";
 
-function requireDb() {
+export async function refreshAdminSession(): Promise<void> {
+  const services = getFirebaseServices();
+  if (!services) throw new Error("Firebase is not configured.");
+  const user = services.auth.currentUser;
+  if (!user) throw new Error("Sign in again to manage the bakery.");
+  await user.reload();
+  const token = await user.getIdTokenResult(true);
+  const email = typeof token.claims.email === "string" ? token.claims.email : user.email;
+  const verified = token.claims.email_verified === true;
+  if (!canManageBakery(email, verified)) {
+    throw new Error("This sign-in cannot save yet. Verify the owner email, then try again.");
+  }
+}
+
+async function requireDb() {
+  await refreshAdminSession();
   const services = getFirebaseServices();
   if (!services) throw new Error("Firebase is not configured.");
   return services.db;
 }
 
 export async function listAdminProducts(): Promise<Product[]> {
-  const snap = await getDocs(collection(requireDb(), "products"));
+  const snap = await getDocs(collection(await requireDb(), "products"));
   return sortProducts(
     snap.docs
       .map((item) => productFromDoc(item.id, item.data() as Record<string, unknown>))
@@ -37,15 +53,15 @@ export async function listAdminProducts(): Promise<Product[]> {
 export async function saveAdminProduct(product: Product): Promise<void> {
   const payload = productToDoc(product);
   assertDocSize(payload);
-  await setDoc(doc(requireDb(), "products", product.id), payload);
+  await setDoc(doc(await requireDb(), "products", product.id), payload);
 }
 
 export async function deleteAdminProduct(id: string): Promise<void> {
-  await deleteDoc(doc(requireDb(), "products", id));
+  await deleteDoc(doc(await requireDb(), "products", id));
 }
 
 export async function listAdminGallery(): Promise<GalleryItem[]> {
-  const snap = await getDocs(collection(requireDb(), "gallery"));
+  const snap = await getDocs(collection(await requireDb(), "gallery"));
   return sortGallery(
     snap.docs
       .map((item) => galleryFromDoc(item.id, item.data() as Record<string, unknown>))
@@ -56,17 +72,17 @@ export async function listAdminGallery(): Promise<GalleryItem[]> {
 export async function saveAdminGalleryItem(item: GalleryItem): Promise<void> {
   const payload = galleryToDoc(item);
   assertDocSize(payload);
-  await setDoc(doc(requireDb(), "gallery", item.id), payload);
+  await setDoc(doc(await requireDb(), "gallery", item.id), payload);
 }
 
 export async function deleteAdminGalleryItem(id: string): Promise<void> {
-  await deleteDoc(doc(requireDb(), "gallery", id));
+  await deleteDoc(doc(await requireDb(), "gallery", id));
 }
 
 export async function importStaticMenu(
   onProgress?: (label: string, percent: number) => void,
 ): Promise<{ products: number; gallery: number }> {
-  const db = requireDb();
+  const db = await requireDb();
   let done = 0;
   const total = products.length + creations.length;
 
