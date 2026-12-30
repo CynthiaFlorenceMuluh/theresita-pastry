@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Chef T Cakes and Pastry
 
-## Getting Started
+A mobile-first bakery website for Chef T Cakes and Pastry in Buea, Cameroon. Customers can browse the menu, add pastries to an order, request a custom cake, and send the request to the bakery on WhatsApp or by email. There is no online payment.
 
-First, run the development server:
+## Run locally
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The site uses hash routes such as `/#/menu` and `/#/order`, so it can be published as a static site.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm run build
+npm run preview
+```
 
 ## Deploy on Vercel
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Vercel can build this site with the Vite preset and no extra config file.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Framework Preset: Vite
+- Install Command: `npm install`
+- Build Command: `npm run build`
+- Output Directory: `dist`
+
+## Where to edit business details
+
+All contact details, hours, social links, currency, and the product list live in [`src/config/bakery.ts`](src/config/bakery.ts).
+
+### Confirmed by the owner
+
+- Site name: Chef T Cakes and Pastry
+- Main phone and WhatsApp orders: `+237 653 975 140` (`wa.me/237653975140`)
+- Second phone, tap-to-call only: `+237 650 148 156`
+- Email: `fontherese6@gmail.com`
+- Address: Dirty South, Molyko, Buea, Cameroon
+- Google Maps: search for `Dirty South, Molyko, Buea, Cameroon`
+- Hours: open 24 hours Monday to Saturday, closed Sunday
+- TikTok: [https://www.tiktok.com/@theresitapastries1](https://www.tiktok.com/@theresitapastries1) (`@theresitapastries1`)
+- Instagram: [https://www.instagram.com/magartherese](https://www.instagram.com/magartherese) (`@magartherese`)
+- Facebook: [https://www.facebook.com/share/1JVxV7Htu2/](https://www.facebook.com/share/1JVxV7Htu2/)
+
+### Still placeholders — replace these
+
+- Every product price is a sample value in `XAF`
+- Sample menu names and descriptions should be checked against the real bakery menu
+
+## Ordering
+
+A standard order or custom cake request checks for name, phone, needed-by date, and items. Submitting opens WhatsApp to `+237 653 975 140` with the full message prefilled. Email is offered as an alternative to `fontherese6@gmail.com`. The confirmation page shows the same summary.
+
+## Photos
+
+The logo and the cake, cupcake, loaf cake, and meat pie photos were supplied by the bakery. Doughnuts, cookies, bread, and other items without a bakery photo still use sample images. Some sample photos are from Unsplash and are used under the Unsplash License. The banana bread photo is “Banana bread slices.jpg” by Shisma, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
