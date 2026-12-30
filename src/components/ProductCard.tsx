@@ -34,7 +34,7 @@ export function ProductCard({ product, menuSearch = "", onAdd }: Props) {
             Currently unavailable
           </button>
         ) : product.requiresOptions ? (
-          <Link className="round-action" to={detailTo} aria-label={`Choose options for ${product.name}`}>
+          <Link className="round-action round-action-options" to={detailTo} aria-label={`Choose options for ${product.name}`}>
             <IconArrow className="icon" />
           </Link>
         ) : (

@@ -80,7 +80,7 @@ export function CustomCakePage() {
 
   return (
     <div className="wrap page form-narrow">
-      <div className="custom-banner">
+      <div className="custom-banner on-dark">
         <div>
           <p className="eyebrow">Designed around you</p>
           <h1 className="page-title">Tell us about your cake</h1>
@@ -229,7 +229,7 @@ export function CustomCakePage() {
               aria-pressed={draft.fulfilment === "pickup"}
               onClick={() => update("fulfilment", "pickup")}
             >
-              Pickup
+              {draft.fulfilment === "pickup" ? "✓ " : ""}Pickup
             </button>
             <button
               type="button"
@@ -237,7 +237,7 @@ export function CustomCakePage() {
               aria-pressed={draft.fulfilment === "delivery"}
               onClick={() => update("fulfilment", "delivery")}
             >
-              Delivery
+              {draft.fulfilment === "delivery" ? "✓ " : ""}Delivery
             </button>
           </div>
           {errorMap.fulfilment && <p className="field-error">{errorMap.fulfilment}</p>}

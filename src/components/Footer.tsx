@@ -10,11 +10,9 @@ export function Footer() {
         <div>
           <p className="footer-brand">
             <span className="brand-badge">
-              <img src="/logo-chef-t.webp" alt="" width="56" height="56" />
+              <img src="/logo-chef-t.webp" alt="" width="296" height="185" />
             </span>
-            <span className="brand-name">
-              Chef T Cakes <em>and Pastry</em>
-            </span>
+            <span className="brand-name">{bakery.name}</span>
           </p>
           <p>Freshly baked treats for celebrations and everyday moments in Buea.</p>
           <div className="social-row" style={{ marginTop: 16 }}>

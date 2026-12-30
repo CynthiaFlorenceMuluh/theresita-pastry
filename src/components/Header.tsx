@@ -28,18 +28,11 @@ function innerTitle(pathname: string): string | null {
 
 function Brand() {
   return (
-    <Link to="/" className="brand">
+    <Link to="/" className="brand" aria-label={bakery.name}>
       <span className="brand-badge">
-        <img src="/logo-chef-t.webp" alt="" width="46" height="46" />
+        <img src="/logo-chef-t.webp" alt="" width="296" height="185" />
       </span>
-      <span className="brand-name">
-        <span className="brand-name-full">
-          Chef T Cakes <em>and Pastry</em>
-        </span>
-        <span className="brand-name-short">
-          Chef T Cakes <em>& Pastry</em>
-        </span>
-      </span>
+      <span className="brand-name">{bakery.name}</span>
     </Link>
   );
 }
@@ -100,8 +93,8 @@ export function Header() {
 
   return (
     <>
-      {pathname === "/" && <p className="announce">Molyko, Buea · Open 24 hours, Mon–Sat</p>}
-      <header className="site-header">
+      {pathname === "/" && <p className="announce on-dark">Molyko, Buea · Open 24 hours, Mon–Sat</p>}
+      <header className="site-header on-dark">
         <div className={`wrap header-inner ${title ? "inner-page" : ""}`}>
           <div className="header-start">
             {title ? (
@@ -128,7 +121,10 @@ export function Header() {
 
           <div className="header-center">
             {title ? (
-              <p className="inner-title">{title}</p>
+              <div className="header-brand-title">
+                <Brand />
+                <p className="inner-title">{title}</p>
+              </div>
             ) : (
               <div className="mobile-brand">
                 <Brand />

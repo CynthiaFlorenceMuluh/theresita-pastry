@@ -1,5 +1,5 @@
 /**
- * Chef T Cakes and Pastry — business details and menu.
+ * Chef T Cakes & Pastry — business details and menu.
  *
  * Edit this file to update contact details, hours, social links, currency,
  * delivery fees, cake notice periods, language, and the product list.
@@ -12,7 +12,7 @@
  */
 
 export const bakery = {
-  name: "Chef T Cakes and Pastry",
+  name: "Chef T Cakes & Pastry",
   shortName: "Chef T Cakes & Pastry",
   tagline: "Freshly baked for birthdays, weddings, and everyday joy.",
   city: "Buea, Cameroon",

@@ -16,8 +16,15 @@ export function HomePage({ onAdd }: Props) {
 
   return (
     <div className="wrap page">
-      <section className="hero-panel">
+      <section className="hero-panel on-dark">
         <div className="hero-text">
+          <img
+            className="hero-logo"
+            src="/logo-chef-t.webp"
+            alt=""
+            width={296}
+            height={185}
+          />
           <p className="eyebrow">Freshly baked, in Buea</p>
           <h1>
             A little sweetness
