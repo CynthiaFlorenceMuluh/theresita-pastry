@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
-import { bakery, socialHref } from "../config/bakery";
+import { bakery } from "../config/bakery";
+import { SocialLinks } from "./SocialLinks";
 
 export function Footer() {
   const year = new Date().getFullYear();
@@ -15,12 +16,8 @@ export function Footer() {
             <span className="brand-name">{bakery.name}</span>
           </p>
           <p>Freshly baked treats for celebrations and everyday moments in Buea.</p>
-          <div className="social-row" style={{ marginTop: 16 }}>
-            {bakery.social.map((link) => (
-              <a key={link.id} href={socialHref(link)} rel="noreferrer">
-                {link.label}
-              </a>
-            ))}
+          <div style={{ marginTop: 16 }}>
+            <SocialLinks tone="dark" />
           </div>
         </div>
         <nav aria-label="Footer">

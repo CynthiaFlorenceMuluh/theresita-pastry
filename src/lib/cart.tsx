@@ -6,7 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { getProduct } from "../config/bakery";
+import { getProduct, subscribeCatalog } from "./catalogStore";
 import { lineKey, lineUnitPrice, orderTotal, type CartLine } from "./messages";
 import { readJson, writeStorage } from "./storage";
 
@@ -79,6 +79,11 @@ function cartIssues(items: CartLine[]): string[] {
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartLine[]>(() => readStoredCart());
+  const [catalogTick, setCatalogTick] = useState(0);
+
+  useEffect(() => {
+    return subscribeCatalog(() => setCatalogTick((value) => value + 1));
+  }, []);
 
   useEffect(() => {
     writeStorage(STORAGE_KEY, JSON.stringify(items));
@@ -86,6 +91,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<CartContextValue>(() => {
     const count = items.reduce((sum, line) => sum + line.quantity, 0);
+    void catalogTick;
     return {
       items,
       count,
@@ -142,7 +148,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         setItems([]);
       },
     };
-  }, [items]);
+  }, [items, catalogTick]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

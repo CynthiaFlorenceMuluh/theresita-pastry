@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { bakery, socialHref } from "../config/bakery";
+import { bakery } from "../config/bakery";
+import { SocialLinks } from "../components/SocialLinks";
 import { IconMail, IconPhone, IconWhatsApp } from "../components/Icons";
 import { buildQuestionMessage, mailtoUrl, whatsappUrl } from "../lib/messages";
 import { sitePageTitle, usePageTitle } from "../lib/page";
@@ -106,12 +107,8 @@ export function ContactPage() {
       <h2 className="section-title" style={{ marginTop: 28 }}>
         Follow {bakery.name}
       </h2>
-      <div className="social-row" style={{ marginTop: 12 }}>
-        {bakery.social.map((link) => (
-          <a key={link.id} href={socialHref(link)} rel="noreferrer">
-            {link.label}
-          </a>
-        ))}
+      <div style={{ marginTop: 12 }}>
+        <SocialLinks />
       </div>
 
       <form className="stack" style={{ marginTop: 32 }} onSubmit={prepare} noValidate>

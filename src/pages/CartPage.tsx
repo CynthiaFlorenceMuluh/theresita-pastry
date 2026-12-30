@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
 import { ProductImage } from "../components/ProductImage";
 import { QuantityStepper } from "../components/QuantityStepper";
-import { bakery, getProduct } from "../config/bakery";
+import { bakery } from "../config/bakery";
+import { getProduct } from "../lib/catalogStore";
 import { cartLineTotal, useCart } from "../lib/cart";
 import { formatPrice, samplePriceNote } from "../lib/format";
 import { lineDisplayOptions } from "../lib/messages";

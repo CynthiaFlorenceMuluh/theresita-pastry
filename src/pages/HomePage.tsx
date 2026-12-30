@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
 import { ProductCard } from "../components/ProductCard";
 import { ProductImage } from "../components/ProductImage";
-import { bakery, categories, creations, occasions, products, socialHref } from "../config/bakery";
+import { bakery, categories, occasions, socialHref } from "../config/bakery";
+import { useCatalog } from "../lib/catalog";
 import { sitePageTitle, usePageTitle } from "../lib/page";
 import type { Product } from "../config/bakery";
 
@@ -11,6 +12,7 @@ type Props = {
 
 export function HomePage({ onAdd }: Props) {
   usePageTitle(sitePageTitle());
+  const { products, gallery } = useCatalog();
   const featured = products.filter((product) => product.featured).slice(0, 4);
   const instagram = bakery.social.find((link) => link.id === "instagram");
 
@@ -93,8 +95,8 @@ export function HomePage({ onAdd }: Props) {
         <h2 className="section-title">Our creations</h2>
         <p className="lead">Cakes, cupcakes, loaf cakes and meat pies made by {bakery.name}.</p>
         <div className="gallery-grid">
-          {creations.map((item) => (
-            <figure key={item.src} className="gallery-card">
+          {gallery.map((item) => (
+            <figure key={item.id} className="gallery-card">
               <ProductImage src={item.src} alt={item.alt} width={640} height={640} sizes="(max-width: 767px) 46vw, 280px" />
               <figcaption>{item.caption}</figcaption>
             </figure>

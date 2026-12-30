@@ -21,8 +21,9 @@ export function ProductImage({
   sizes = "(max-width: 767px) 46vw, 280px",
 }: Props) {
   const [failed, setFailed] = useState(false);
-  const avif = creationSrcSet(src, "avif");
-  const webp = creationSrcSet(src, "webp") ?? webpSrc(src);
+  const localPhoto = src.startsWith("/images/");
+  const avif = localPhoto ? creationSrcSet(src, "avif") : undefined;
+  const webp = localPhoto ? (creationSrcSet(src, "webp") ?? webpSrc(src)) : undefined;
 
   if (failed) {
     return <div className={`photo-fallback ${className ?? ""}`} role="img" aria-label={alt} />;
@@ -31,7 +32,7 @@ export function ProductImage({
   return (
     <picture>
       {avif && <source srcSet={avif} sizes={sizes} type="image/avif" />}
-      <source srcSet={webp} sizes={creationSrcSet(src, "webp") ? sizes : undefined} type="image/webp" />
+      {webp && <source srcSet={webp} sizes={creationSrcSet(src, "webp") ? sizes : undefined} type="image/webp" />}
       <img
         className={className}
         src={src}

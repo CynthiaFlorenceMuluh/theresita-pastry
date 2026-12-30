@@ -6,11 +6,11 @@ import {
   bakery,
   categories,
   occasions,
-  products,
   type CategoryId,
   type OccasionId,
   type Product,
 } from "../config/bakery";
+import { useCatalog } from "../lib/catalog";
 import { foldText } from "../lib/format";
 import { sitePageTitle, usePageTitle } from "../lib/page";
 import { writeStorage } from "../lib/storage";
@@ -27,6 +27,7 @@ export function MenuPage({ onAdd }: Props) {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
 
+  const { products } = useCatalog();
   const category = (params.get("category") as CategoryId | "all" | null) ?? "all";
   const occasion = (params.get("occasion") as OccasionId | null) ?? "";
   const query = params.get("q") ?? "";
@@ -64,7 +65,7 @@ export function MenuPage({ onAdd }: Props) {
       if (sort === "name") return a.name.localeCompare(b.name);
       return Number(Boolean(b.featured)) - Number(Boolean(a.featured));
     });
-  }, [category, occasion, query, sort]);
+  }, [category, occasion, products, query, sort]);
 
   const search = params.toString() ? `?${params.toString()}` : "";
   const wedding = occasion === "weddings";

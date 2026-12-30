@@ -2,7 +2,8 @@ import { useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { ProductImage } from "../components/ProductImage";
 import { QuantityStepper } from "../components/QuantityStepper";
-import { bakery, categoryLabel, getProduct, occasionLabel } from "../config/bakery";
+import { bakery, categoryLabel, occasionLabel } from "../config/bakery";
+import { useCatalog } from "../lib/catalog";
 import { formatPrice, samplePriceNote } from "../lib/format";
 import { unitPrice } from "../lib/messages";
 import { sitePageTitle, usePageTitle } from "../lib/page";
@@ -20,7 +21,8 @@ type Props = {
 export function ProductPage({ onAdd }: Props) {
   const { productId = "" } = useParams();
   const [params] = useSearchParams();
-  const product = getProduct(productId);
+  const { products } = useCatalog();
+  const product = products.find((item) => item.id === productId);
   const [sizeId, setSizeId] = useState(product?.sizes?.[1]?.id ?? product?.sizes?.[0]?.id ?? "");
   const [filling, setFilling] = useState(product?.fillings?.[0] ?? "");
   const [cakeMessage, setCakeMessage] = useState("");
