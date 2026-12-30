@@ -72,6 +72,13 @@ export function isAllowlistedEmail(email: string | null | undefined): boolean {
   return ADMIN_EMAILS.includes(email.trim().toLowerCase() as (typeof ADMIN_EMAILS)[number]);
 }
 
+export function canManageBakery(
+  email: string | null | undefined,
+  emailVerified: boolean | null | undefined,
+): boolean {
+  return Boolean(emailVerified) && isAllowlistedEmail(email);
+}
+
 export function shouldUseFirebaseEmulator(): boolean {
   return import.meta.env?.VITE_FIREBASE_USE_EMULATOR === "true";
 }

@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
+  createUserWithEmailAndPassword,
   onAuthStateChanged,
+  sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
   type User,
 } from "firebase/auth";
 import { categories, type CategoryId, type Product } from "../config/bakery";
-import { isAllowlistedEmail, isFirebaseConfigured } from "../config/firebase";
+import { canManageBakery, isAllowlistedEmail, isFirebaseConfigured } from "../config/firebase";
 import {
   deleteAdminGalleryItem,
   deleteAdminProduct,
@@ -64,6 +66,7 @@ export function AdminPage() {
   const [busy, setBusy] = useState(false);
 
   const allowlisted = isAllowlistedEmail(user?.email);
+  const verifiedAdmin = canManageBakery(user?.email, user?.emailVerified);
 
   useEffect(() => {
     const services = getFirebaseServices();
@@ -81,11 +84,11 @@ export function AdminPage() {
   }
 
   useEffect(() => {
-    if (!allowlisted) return;
+    if (!verifiedAdmin) return;
     refresh().catch((error: unknown) => {
       setAuthError(error instanceof Error ? error.message : "Could not load the admin data.");
     });
-  }, [allowlisted]);
+  }, [verifiedAdmin]);
 
   async function onSignIn(event: FormEvent) {
     event.preventDefault();
@@ -97,6 +100,66 @@ export function AdminPage() {
       await signInWithEmailAndPassword(services.auth, email.trim(), password);
     } catch {
       setAuthError("Could not sign in. Check the email and password.");
+    }
+  }
+
+  async function onCreateAccount() {
+    const services = getFirebaseServices();
+    if (!services) return;
+    setAuthError("");
+    setNotice("");
+    const nextEmail = email.trim();
+    if (!isAllowlistedEmail(nextEmail)) {
+      setAuthError("That email is not on the bakery admin allowlist, so an account was not created.");
+      return;
+    }
+    if (password.length < 6) {
+      setAuthError("Choose a password with at least 6 characters.");
+      return;
+    }
+    try {
+      const credential = await createUserWithEmailAndPassword(services.auth, nextEmail, password);
+      await sendEmailVerification(credential.user);
+      setNotice("Account created. Check your inbox for the verification email.");
+    } catch (error) {
+      const code = typeof error === "object" && error && "code" in error ? String(error.code) : "";
+      if (code === "auth/email-already-in-use") {
+        setAuthError("That email already has an account. Sign in, then verify the email if asked.");
+      } else {
+        setAuthError("Could not create the account. Check the email and password.");
+      }
+    }
+  }
+
+  async function onResendVerification() {
+    const current = getFirebaseServices()?.auth.currentUser;
+    if (!current) return;
+    setAuthError("");
+    try {
+      await sendEmailVerification(current);
+      setNotice("Verification email sent. Check your inbox, then tap I've verified.");
+    } catch {
+      setAuthError("Could not send another verification email. Try again in a minute.");
+    }
+  }
+
+  async function onVerified() {
+    const current = getFirebaseServices()?.auth.currentUser;
+    if (!current) return;
+    setAuthError("");
+    setNotice("");
+    try {
+      await current.reload();
+      await current.getIdToken(true);
+      const refreshed = getFirebaseServices()?.auth.currentUser ?? null;
+      setUser(refreshed);
+      if (!refreshed?.emailVerified) {
+        setAuthError("This email is not verified yet. Open the link in your inbox, then tap I've verified again.");
+        return;
+      }
+      setNotice("Email verified. You can manage the menu now.");
+    } catch {
+      setAuthError("Could not refresh the sign-in. Try I've verified again.");
     }
   }
 
@@ -217,6 +280,9 @@ export function AdminPage() {
           <button className="btn btn-primary btn-block" type="submit">
             Sign in
           </button>
+          <button className="btn btn-secondary btn-block" type="button" onClick={onCreateAccount}>
+            Create owner account
+          </button>
           <button className="btn btn-secondary btn-block" type="button" onClick={onReset}>
             Send password reset link
           </button>
@@ -228,9 +294,34 @@ export function AdminPage() {
   if (!allowlisted) {
     return (
       <div className="wrap page form-narrow">
-        <h1 className="page-title">This account cannot manage the bakery</h1>
-        <p className="lead">Signed in as {user.email}. Only the bakery allowlist can open this page.</p>
+        <h1 className="page-title">This email cannot manage the bakery</h1>
+        <p className="lead">
+          {user.email} is not on the bakery admin allowlist. Sign out and use an approved owner email.
+        </p>
         <button className="btn btn-secondary" type="button" onClick={() => signOut(getFirebaseServices()!.auth)}>
+          Sign out
+        </button>
+      </div>
+    );
+  }
+
+  if (!verifiedAdmin) {
+    return (
+      <div className="wrap page form-narrow">
+        <p className="eyebrow">Bakery admin</p>
+        <h1 className="page-title">Check your inbox</h1>
+        <p className="lead">
+          We sent a verification email to {user.email}. Open that message on this phone, then tap I've verified.
+        </p>
+        {authError && <p className="field-error">{authError}</p>}
+        {notice && <p className="success-note">{notice}</p>}
+        <button className="btn btn-primary btn-block" type="button" onClick={onVerified}>
+          I've verified
+        </button>
+        <button className="btn btn-secondary btn-block" type="button" onClick={onResendVerification}>
+          Resend verification email
+        </button>
+        <button className="btn btn-secondary btn-block" type="button" onClick={() => signOut(getFirebaseServices()!.auth)}>
           Sign out
         </button>
       </div>

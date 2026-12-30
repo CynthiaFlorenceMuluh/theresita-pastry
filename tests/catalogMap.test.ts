@@ -8,7 +8,7 @@ import {
   productToDoc,
   staticProductsForPublic,
 } from "../src/lib/catalogMap.ts";
-import { isAllowlistedEmail, isFirebaseConfigured } from "../src/config/firebase.ts";
+import { canManageBakery, isAllowlistedEmail, isFirebaseConfigured } from "../src/config/firebase.ts";
 
 test("maps a Firestore product document onto the menu product shape", () => {
   const product = productFromDoc("lemon-cake", {
@@ -101,6 +101,13 @@ test("allowlists only the bakery admin emails", () => {
   assert.equal(isAllowlistedEmail("Fontherese6@gmail.com"), true);
   assert.equal(isAllowlistedEmail("cynthiaflorencemuluh@gmail.com"), true);
   assert.equal(isAllowlistedEmail("someone@example.com"), false);
+});
+
+test("shows the admin UI only for a verified allowlisted email", () => {
+  assert.equal(canManageBakery("fontherese6@gmail.com", true), true);
+  assert.equal(canManageBakery("fontherese6@gmail.com", false), false);
+  assert.equal(canManageBakery("someone@example.com", true), false);
+  assert.equal(canManageBakery("cynthiaflorencemuluh@gmail.com", true), true);
 });
 
 test("treats the checked-in Firebase fallbacks as configured", () => {
