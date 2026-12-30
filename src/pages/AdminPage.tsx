@@ -119,6 +119,7 @@ export function AdminPage() {
     }
     try {
       const credential = await createUserWithEmailAndPassword(services.auth, nextEmail, password);
+      // No actionCodeSettings: the Vercel domain is not authorized, so Firebase's hosted page must handle the link.
       await sendEmailVerification(credential.user);
       setNotice("Account created. Check your inbox for the verification email.");
     } catch (error) {
@@ -136,6 +137,7 @@ export function AdminPage() {
     if (!current) return;
     setAuthError("");
     try {
+      // No actionCodeSettings: keep the default hosted verification page.
       await sendEmailVerification(current);
       setNotice("Verification email sent. Check your inbox, then tap I've verified.");
     } catch {
@@ -168,6 +170,7 @@ export function AdminPage() {
     if (!services) return;
     setAuthError("");
     try {
+      // No actionCodeSettings: a continue URL would require an authorized domain.
       await sendPasswordResetEmail(services.auth, email.trim());
       setNotice("If that email has an account, a reset link is on its way.");
     } catch {
