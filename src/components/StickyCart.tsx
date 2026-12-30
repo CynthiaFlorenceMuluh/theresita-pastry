@@ -32,7 +32,7 @@ export function StickyCart() {
             {bakery.pricesArePlaceholder ? " · sample total" : ""}
           </small>
         </span>
-        <span className="round-action" style={{ background: "var(--color-blush)", color: "var(--color-choco)" }}>
+        <span className="round-action" style={{ background: "var(--chef-yellow)", color: "var(--chef-black)" }}>
           <IconArrow className="icon" />
         </span>
       </Link>
