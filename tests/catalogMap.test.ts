@@ -4,10 +4,13 @@ import {
   assertDocSize,
   estimateDocBytes,
   galleryFromDoc,
+  mergePublicProducts,
   productFromDoc,
   productToDoc,
   staticProductsForPublic,
 } from "../src/lib/catalogMap.ts";
+import { products as staticProducts } from "../src/config/bakery.ts";
+import { describeAdminError } from "../src/lib/adminErrors.ts";
 import { canManageBakery, isAllowlistedEmail, isFirebaseConfigured } from "../src/config/firebase.ts";
 
 test("maps a Firestore product document onto the menu product shape", () => {
@@ -80,8 +83,52 @@ test("round-trips a product through the Firestore document shape", () => {
   const doc = productToDoc(product!);
   assert.equal(doc.name, "Meat Pies");
   assert.equal(doc.priceXaf, 500);
+  assert.equal(Number.isInteger(doc.priceXaf), true);
+  assert.equal(Number.isInteger(doc.sortOrder), true);
   assert.equal(doc.visible, true);
+  assert.equal("id" in doc, false);
+  assert.equal("createdAt" in doc, false);
+  assert.equal("updatedAt" in doc, false);
   assertDocSize(doc);
+});
+
+test("coerces admin form numbers to whole Firestore integers", () => {
+  const product = productFromDoc("owner-cake", {
+    name: "Owner Cake",
+    category: "cakes",
+    priceXaf: 18000.4,
+    description: "A cake added from the admin form.",
+    image: "data:image/webp;base64,abc",
+    photo: "bakery",
+    occasions: [],
+  });
+  assert.ok(product);
+  const doc = productToDoc({ ...product!, priceXaf: 18000.4, sortOrder: 2.6 });
+  assert.equal(doc.priceXaf, 18000);
+  assert.equal(doc.sortOrder, 3);
+  assert.equal(doc.photo, "bakery");
+  assert.deepEqual(doc.occasions, []);
+});
+
+test("merges one Firestore product into the static menu", () => {
+  const remote = productFromDoc("live-repro-cake", {
+    name: "Live Repro Cake",
+    category: "cakes",
+    priceXaf: 18000,
+    description: "A cake added from the admin form.",
+    image: "data:image/webp;base64,abc",
+    visible: true,
+  });
+  assert.ok(remote);
+  const merged = mergePublicProducts(staticProducts, [remote!]);
+  assert.equal(merged.some((item) => item.id === "smiley-face-cake"), true);
+  assert.equal(merged.some((item) => item.id === "live-repro-cake"), true);
+  assert.equal(merged.length, staticProducts.filter((item) => item.visible !== false).length + 1);
+});
+
+test("explains a blocked Firestore save in plain language", () => {
+  const error = Object.assign(new Error("Missing or insufficient permissions."), { code: "permission-denied" });
+  assert.match(describeAdminError(error, "Could not save that product."), /Sign out, sign in again/);
 });
 
 test("maps gallery documents and rejects oversized saves", () => {

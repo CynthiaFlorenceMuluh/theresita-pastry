@@ -16,3 +16,10 @@ test("verification and reset emails omit actionCodeSettings and continue URLs", 
   assert.match(adminSource, /sendPasswordResetEmail\(services\.auth, email\.trim\(\)\)/);
   assert.doesNotMatch(adminSource, /actionCodeSettings|continueUrl|handleCodeInApp/);
 });
+
+test("admin load and verification force-refresh the ID token", () => {
+  assert.match(adminSource, /await next\.getIdToken\(true\)/);
+  assert.match(adminSource, /await current\.getIdToken\(true\)/);
+  const apiSource = readFileSync("src/lib/adminApi.ts", "utf8");
+  assert.match(apiSource, /getIdTokenResult\(true\)/);
+});

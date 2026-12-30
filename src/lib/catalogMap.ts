@@ -106,26 +106,57 @@ export function productFromDoc(id: string, data: Record<string, unknown>): Produ
   };
 }
 
+function asWholeNumber(value: unknown, fallback = 0): number {
+  const numeric = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(numeric)) return fallback;
+  return Math.round(numeric);
+}
+
+function clip(value: string, max: number): string {
+  return value.trim().slice(0, max);
+}
+
 export function productToDoc(product: Product): Record<string, unknown> {
+  const name = clip(product.name, 80);
+  const description = clip(product.description, 2000);
+  const shortDescription = clip(product.shortDescription || description, 180);
+  const image = product.image.trim();
+  const alt = clip(product.alt || name, 180);
+  const unit = clip(product.unit || "each", 40);
+  if (!name) throw new Error("Enter a product name before saving.");
+  if (!image) throw new Error("Add a photo before saving.");
+  if (image.length > MAX_IMAGE_CHARS) {
+    throw new Error(
+      `This photo is ${image.length} characters. Keep photos under ${MAX_IMAGE_CHARS} characters.`,
+    );
+  }
+  const occasions = asOccasions(product.occasions).slice(0, 4);
   const doc: Record<string, unknown> = {
-    name: product.name,
-    category: product.category,
-    priceXaf: product.priceXaf,
-    description: product.description,
-    shortDescription: product.shortDescription,
-    image: product.image,
-    alt: product.alt,
-    photo: product.photo,
+    name,
+    category: asCategory(product.category),
+    priceXaf: Math.min(10000000, Math.max(0, asWholeNumber(product.priceXaf))),
+    description,
+    shortDescription,
+    image,
+    alt: alt || name,
+    photo: product.photo === "sample" ? "sample" : "bakery",
     featured: Boolean(product.featured),
-    available: product.available,
+    available: Boolean(product.available),
     visible: product.visible !== false,
-    sortOrder: product.sortOrder ?? 0,
-    unit: product.unit,
-    occasions: product.occasions,
+    sortOrder: Math.min(10000, Math.max(0, asWholeNumber(product.sortOrder ?? 0))),
+    unit: unit || "each",
+    occasions,
   };
   if (product.requiresOptions) doc.requiresOptions = true;
-  if (product.sizes) doc.sizes = product.sizes;
-  if (product.fillings) doc.fillings = product.fillings;
+  if (product.sizes) {
+    doc.sizes = product.sizes.slice(0, 6).map((size) => ({
+      id: size.id,
+      label: size.label,
+      servings: size.servings,
+      priceXaf: Math.max(0, asWholeNumber(size.priceXaf)),
+    }));
+  }
+  if (product.fillings) doc.fillings = product.fillings.filter((item) => item.trim()).slice(0, 8);
   if (product.allowMessage) doc.allowMessage = true;
   return doc;
 }
@@ -144,12 +175,22 @@ export function galleryFromDoc(id: string, data: Record<string, unknown>): Galle
 }
 
 export function galleryToDoc(item: GalleryItem): Record<string, unknown> {
+  const src = item.src.trim();
+  const caption = clip(item.caption, 80);
+  const alt = clip(item.alt || caption, 180);
+  if (!src) throw new Error("Add a gallery photo before saving.");
+  if (!caption) throw new Error("Enter a caption before saving.");
+  if (src.length > MAX_IMAGE_CHARS) {
+    throw new Error(
+      `This photo is ${src.length} characters. Keep photos under ${MAX_IMAGE_CHARS} characters.`,
+    );
+  }
   return {
-    src: item.src,
-    alt: item.alt,
-    caption: item.caption,
-    sortOrder: item.sortOrder,
-    visible: item.visible,
+    src,
+    alt: alt || caption,
+    caption,
+    sortOrder: Math.min(10000, Math.max(0, asWholeNumber(item.sortOrder))),
+    visible: item.visible !== false,
   };
 }
 
@@ -163,4 +204,22 @@ export function sortGallery(list: GalleryItem[]): GalleryItem[] {
 
 export function staticProductsForPublic(list: Product[]): Product[] {
   return sortProducts(list.filter((product) => product.visible !== false));
+}
+
+export function mergePublicProducts(staticProducts: Product[], remoteProducts: Product[]): Product[] {
+  const merged = new Map(staticProductsForPublic(staticProducts).map((product) => [product.id, product]));
+  for (const product of remoteProducts) {
+    if (product.visible === false) merged.delete(product.id);
+    else merged.set(product.id, product);
+  }
+  return sortProducts([...merged.values()]);
+}
+
+export function mergePublicGallery(staticGallery: GalleryItem[], remoteGallery: GalleryItem[]): GalleryItem[] {
+  const merged = new Map(staticGallery.filter((item) => item.visible !== false).map((item) => [item.id, item]));
+  for (const item of remoteGallery) {
+    if (item.visible === false) merged.delete(item.id);
+    else merged.set(item.id, item);
+  }
+  return sortGallery([...merged.values()]);
 }
