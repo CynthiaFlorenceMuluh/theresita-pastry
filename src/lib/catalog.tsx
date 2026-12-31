@@ -3,9 +3,9 @@ import { collection, getDocs, query, where } from "firebase/firestore";
 import { isFirebaseConfigured } from "../config/firebase";
 import {
   galleryFromDoc,
-  mergePublicGallery,
-  mergePublicProducts,
   productFromDoc,
+  selectPublicGallery,
+  selectPublicProducts,
   sortGallery,
   sortProducts,
   type GalleryItem,
@@ -23,28 +23,49 @@ type CatalogContextValue = {
 
 const CatalogContext = createContext<CatalogContextValue | null>(null);
 
+async function loadVisibleProducts(): Promise<Product[] | null> {
+  const services = getFirebaseServices();
+  if (!services) return null;
+  try {
+    const productSnap = await getDocs(query(collection(services.db, "products"), where("visible", "==", true)));
+    return sortProducts(
+      productSnap.docs
+        .map((docSnap) => productFromDoc(docSnap.id, docSnap.data() as Record<string, unknown>))
+        .filter((item): item is Product => Boolean(item)),
+    );
+  } catch {
+    return null;
+  }
+}
+
+async function loadVisibleGallery(): Promise<GalleryItem[] | null> {
+  const services = getFirebaseServices();
+  if (!services) return null;
+  try {
+    const gallerySnap = await getDocs(query(collection(services.db, "gallery"), where("visible", "==", true)));
+    return sortGallery(
+      gallerySnap.docs
+        .map((docSnap) => galleryFromDoc(docSnap.id, docSnap.data() as Record<string, unknown>))
+        .filter((item): item is GalleryItem => Boolean(item)),
+    );
+  } catch {
+    return null;
+  }
+}
+
 async function loadRemoteCatalog(): Promise<Omit<CatalogContextValue, "revision"> | null> {
   const services = getFirebaseServices();
   if (!services) return null;
-  const [productSnap, gallerySnap] = await Promise.all([
-    getDocs(query(collection(services.db, "products"), where("visible", "==", true))),
-    getDocs(query(collection(services.db, "gallery"), where("visible", "==", true))),
-  ]);
-  const products = sortProducts(
-    productSnap.docs
-      .map((docSnap) => productFromDoc(docSnap.id, docSnap.data() as Record<string, unknown>))
-      .filter((item): item is Product => Boolean(item)),
-  );
-  const gallery = sortGallery(
-    gallerySnap.docs
-      .map((docSnap) => galleryFromDoc(docSnap.id, docSnap.data() as Record<string, unknown>))
-      .filter((item): item is GalleryItem => Boolean(item)),
-  );
-  if (products.length === 0 && gallery.length === 0) return null;
+  const [remoteProducts, remoteGallery] = await Promise.all([loadVisibleProducts(), loadVisibleGallery()]);
+  if (remoteProducts === null && remoteGallery === null) return null;
   const fallback = getStaticCatalog();
+  const usedRemote =
+    (remoteProducts !== null && remoteProducts.length > 0) ||
+    (remoteGallery !== null && remoteGallery.length > 0);
+  if (!usedRemote) return null;
   return {
-    products: mergePublicProducts(fallback.products, products),
-    gallery: mergePublicGallery(fallback.gallery, gallery),
+    products: selectPublicProducts(fallback.products, remoteProducts),
+    gallery: selectPublicGallery(fallback.gallery, remoteGallery),
     source: "firestore",
   };
 }

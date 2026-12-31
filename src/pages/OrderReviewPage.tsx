@@ -95,7 +95,7 @@ export function OrderReviewPage() {
               );
             })}
             <div>
-              <span>{bakery.pricesArePlaceholder ? "Subtotal · sample prices" : "Subtotal"}</span>
+              <span>Subtotal</span>
               <strong>{formatPrice(total)}</strong>
             </div>
             {draft.fulfilment === "delivery" && (

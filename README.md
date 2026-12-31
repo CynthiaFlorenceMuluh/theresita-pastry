@@ -44,7 +44,6 @@ All contact details, hours, social links, currency, and the product list live in
 
 ### Still placeholders — replace these
 
-- Every product price is a sample value in `XAF`
 - Sample menu names and descriptions should be checked against the real bakery menu
 
 ## Ordering

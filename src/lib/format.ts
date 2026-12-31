@@ -4,7 +4,7 @@ export function formatPrice(amount: number): string {
   const formatted = new Intl.NumberFormat("en-US", {
     maximumFractionDigits: 0,
   }).format(amount);
-  return `${formatted} ${bakery.currency}`;
+  return `${formatted} ${bakery.currencyLabel}`;
 }
 
 export function digitsOnly(value: string): string {
@@ -34,8 +34,4 @@ export function foldText(value: string): string {
 export function deliveryFeeCopy(): string {
   if (bakery.delivery.feeXaf == null) return "Confirmed by bakery";
   return formatPrice(bakery.delivery.feeXaf);
-}
-
-export function samplePriceNote(): string {
-  return bakery.pricesArePlaceholder ? "Sample price" : "";
 }

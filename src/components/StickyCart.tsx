@@ -1,5 +1,4 @@
 import { Link, useLocation } from "react-router-dom";
-import { bakery } from "../config/bakery";
 import { useCart } from "../lib/cart";
 import { formatPrice } from "../lib/format";
 import { IconArrow, IconBag } from "./Icons";
@@ -29,7 +28,6 @@ export function StickyCart() {
           </strong>
           <small>
             {formatPrice(total)}
-            {bakery.pricesArePlaceholder ? " · sample total" : ""}
           </small>
         </span>
         <span className="round-action" style={{ background: "var(--chef-yellow)", color: "var(--chef-black)" }}>

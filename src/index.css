@@ -880,13 +880,6 @@ a.link:active {
   font-weight: 700;
 }
 
-.sample-tag {
-  display: block;
-  color: var(--color-brown);
-  font-size: 12px;
-  font-weight: 400;
-}
-
 .round-action {
   width: 44px;
   height: 44px;

@@ -89,8 +89,7 @@ export function lineDisplayOptions(line: CartLine, product: Product): string {
 }
 
 function subtotalLabel(amount: number): string {
-  const prefix = bakery.pricesArePlaceholder ? "Subtotal (sample prices)" : "Subtotal";
-  return `${prefix}: ${formatPrice(amount)}`;
+  return `Subtotal: ${formatPrice(amount)}`;
 }
 
 export function buildStandardOrderMessage(order: StandardOrder): string {
