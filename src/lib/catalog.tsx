@@ -3,9 +3,9 @@ import { collection, getDocs, query, where } from "firebase/firestore";
 import { isFirebaseConfigured } from "../config/firebase";
 import {
   galleryFromDoc,
+  mergePublicGallery,
+  mergePublicProducts,
   productFromDoc,
-  selectPublicGallery,
-  selectPublicProducts,
   sortGallery,
   sortProducts,
   type GalleryItem,
@@ -59,14 +59,10 @@ async function loadRemoteCatalog(): Promise<Omit<CatalogContextValue, "revision"
   const [remoteProducts, remoteGallery] = await Promise.all([loadVisibleProducts(), loadVisibleGallery()]);
   if (remoteProducts === null && remoteGallery === null) return null;
   const fallback = getStaticCatalog();
-  const usedRemote =
-    (remoteProducts !== null && remoteProducts.length > 0) ||
-    (remoteGallery !== null && remoteGallery.length > 0);
-  if (!usedRemote) return null;
   return {
-    products: selectPublicProducts(fallback.products, remoteProducts),
-    gallery: selectPublicGallery(fallback.gallery, remoteGallery),
-    source: "firestore",
+    products: mergePublicProducts(fallback.products, remoteProducts),
+    gallery: mergePublicGallery(fallback.gallery, remoteGallery),
+    source: remoteProducts || remoteGallery ? "firestore" : "static",
   };
 }
 
