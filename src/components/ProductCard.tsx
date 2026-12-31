@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { categoryLabel, type Product } from "../config/bakery";
-import { formatPrice, samplePriceNote } from "../lib/format";
+import { formatPrice } from "../lib/format";
 import { IconArrow, IconPlus } from "./Icons";
 import { ProductImage } from "./ProductImage";
 
@@ -12,7 +12,6 @@ type Props = {
 
 export function ProductCard({ product, menuSearch = "", onAdd }: Props) {
   const detailTo = `/menu/${product.id}${menuSearch}`;
-  const sample = samplePriceNote();
 
   return (
     <article className="product-card">
@@ -25,10 +24,7 @@ export function ProductCard({ product, menuSearch = "", onAdd }: Props) {
       </h3>
       <p className="short">{product.shortDescription}</p>
       <div className="product-foot">
-        <p className="price">
-          {formatPrice(product.priceXaf)}
-          {sample && <span className="sample-tag">{sample}</span>}
-        </p>
+        <p className="price">{formatPrice(product.priceXaf)}</p>
         {!product.available ? (
           <button type="button" className="btn btn-secondary" disabled>
             Currently unavailable

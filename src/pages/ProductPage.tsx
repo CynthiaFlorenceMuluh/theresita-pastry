@@ -4,7 +4,7 @@ import { ProductImage } from "../components/ProductImage";
 import { QuantityStepper } from "../components/QuantityStepper";
 import { bakery, categoryLabel, occasionLabel } from "../config/bakery";
 import { useCatalog } from "../lib/catalog";
-import { formatPrice, samplePriceNote } from "../lib/format";
+import { formatPrice } from "../lib/format";
 import { unitPrice } from "../lib/messages";
 import { sitePageTitle, usePageTitle } from "../lib/page";
 
@@ -46,7 +46,6 @@ export function ProductPage({ onAdd }: Props) {
     );
   }
 
-  const sample = samplePriceNote();
   const total = price * quantity;
 
   return (
@@ -65,15 +64,12 @@ export function ProductPage({ onAdd }: Props) {
           {product.occasions.length > 0 ? ` · ${product.occasions.map(occasionLabel).join(" · ")}` : ""}
         </p>
         <h1 className="page-title">{product.name}</h1>
-        <p className="price">
-          {formatPrice(price)}
-          {sample && <span className="sample-tag">{sample}</span>}
-        </p>
+        <p className="price">{formatPrice(price)}</p>
         <p>{product.description}</p>
 
         {product.sizes && (
           <fieldset>
-            <legend>Choose a size{bakery.pricesArePlaceholder ? " · sample sizes" : ""}</legend>
+            <legend>Choose a size</legend>
             <div className="stack">
               {product.sizes.map((size) => (
                 <label key={size.id} className={`size-card ${sizeId === size.id ? "is-selected" : ""}`}>
@@ -89,10 +85,7 @@ export function ProductPage({ onAdd }: Props) {
                       {size.servings}
                     </span>
                   </span>
-                  <span className="price">
-                    {formatPrice(size.priceXaf)}
-                    {sample && <span className="sample-tag">{sample}</span>}
-                  </span>
+                  <span className="price">{formatPrice(size.priceXaf)}</span>
                 </label>
               ))}
             </div>
@@ -174,9 +167,7 @@ export function ProductPage({ onAdd }: Props) {
         >
           {product.available ? `Add to cart · ${formatPrice(total)}` : "Currently unavailable"}
         </button>
-        <p className="caption muted center-link">
-          {sample ? `${sample} · ` : ""}No online payment
-        </p>
+        <p className="caption muted center-link">No online payment</p>
       </div>
     </div>
   );

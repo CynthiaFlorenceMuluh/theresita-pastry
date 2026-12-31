@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "node --experimental-strip-types --test tests/catalogMap.test.ts tests/firestoreRules.test.ts tests/adminAuthSource.test.ts"
+    "test": "node --experimental-strip-types --test tests/catalogMap.test.ts tests/publicCopy.test.ts tests/firestoreRules.test.ts tests/adminAuthSource.test.ts"
   },
   "dependencies": {
     "@fontsource/dm-sans": "^6.0.1",

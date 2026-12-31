@@ -206,20 +206,34 @@ export function staticProductsForPublic(list: Product[]): Product[] {
   return sortProducts(list.filter((product) => product.visible !== false));
 }
 
-export function mergePublicProducts(staticProducts: Product[], remoteProducts: Product[]): Product[] {
-  const merged = new Map(staticProductsForPublic(staticProducts).map((product) => [product.id, product]));
-  for (const product of remoteProducts) {
-    if (product.visible === false) merged.delete(product.id);
-    else merged.set(product.id, product);
-  }
-  return sortProducts([...merged.values()]);
+export function staticGalleryForPublic(list: GalleryItem[]): GalleryItem[] {
+  return sortGallery(list.filter((item) => item.visible !== false));
 }
 
-export function mergePublicGallery(staticGallery: GalleryItem[], remoteGallery: GalleryItem[]): GalleryItem[] {
-  const merged = new Map(staticGallery.filter((item) => item.visible !== false).map((item) => [item.id, item]));
-  for (const item of remoteGallery) {
-    if (item.visible === false) merged.delete(item.id);
-    else merged.set(item.id, item);
+/**
+ * Public catalog selection for one collection.
+ * `remoteVisible === null` means Firestore was unreachable.
+ * An empty remote list means that collection has no public Firestore items.
+ * Once Firestore returns any visible items, static copies are ignored so deletes
+ * and hides (including gallery ids that do not match static ids) take effect.
+ * Sold-out products (`available: false`) stay in the list when they are visible.
+ */
+export function selectPublicProducts(
+  staticProducts: Product[],
+  remoteVisible: Product[] | null,
+): Product[] {
+  if (!remoteVisible || remoteVisible.length === 0) {
+    return staticProductsForPublic(staticProducts);
   }
-  return sortGallery([...merged.values()]);
+  return sortProducts(remoteVisible.filter((product) => product.visible !== false));
+}
+
+export function selectPublicGallery(
+  staticGallery: GalleryItem[],
+  remoteVisible: GalleryItem[] | null,
+): GalleryItem[] {
+  if (!remoteVisible || remoteVisible.length === 0) {
+    return staticGalleryForPublic(staticGallery);
+  }
+  return sortGallery(remoteVisible.filter((item) => item.visible !== false));
 }

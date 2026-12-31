@@ -1,10 +1,9 @@
 import { Link } from "react-router-dom";
 import { ProductImage } from "../components/ProductImage";
 import { QuantityStepper } from "../components/QuantityStepper";
-import { bakery } from "../config/bakery";
 import { getProduct } from "../lib/catalogStore";
 import { cartLineTotal, useCart } from "../lib/cart";
-import { formatPrice, samplePriceNote } from "../lib/format";
+import { formatPrice } from "../lib/format";
 import { lineDisplayOptions } from "../lib/messages";
 import { sitePageTitle, usePageTitle } from "../lib/page";
 
@@ -15,7 +14,6 @@ type Props = {
 export function CartPage({ onRemoved }: Props) {
   usePageTitle(sitePageTitle("Your cart"));
   const { items, count, total, issues, setQuantity, remove, restore } = useCart();
-  const sample = samplePriceNote();
 
   if (items.length === 0) {
     return (
@@ -55,10 +53,7 @@ export function CartPage({ onRemoved }: Props) {
                 <div>
                   <h2>{product.name}</h2>
                   <p className="small muted">{lineDisplayOptions(line, product)}</p>
-                  <p className="price">
-                    {formatPrice(unit)}
-                    {sample && <span className="sample-tag">{sample}</span>}
-                  </p>
+                  <p className="price">{formatPrice(unit)}</p>
                 </div>
               </div>
               <div className="cart-actions">
@@ -101,7 +96,7 @@ export function CartPage({ onRemoved }: Props) {
         <h2>Summary</h2>
         <div className="totals" style={{ marginTop: 12 }}>
           <div>
-            <span>{bakery.pricesArePlaceholder ? "Subtotal · sample prices" : "Subtotal"}</span>
+            <span>Subtotal</span>
             <strong>{formatPrice(total)}</strong>
           </div>
         </div>

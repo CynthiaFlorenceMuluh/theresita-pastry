@@ -3,8 +3,6 @@
  *
  * Edit this file to update contact details, hours, social links, currency,
  * delivery fees, cake notice periods, language, and the product list.
- * Product prices are still sample values until the owner sends the real menu.
- *
  * Still waiting on the owner:
  * - delivery.feeXaf: leave null until a fee is confirmed. The site never calls delivery free.
  * - notice.customCakeDays / notice.weddingCakeDays: leave null until notice periods are confirmed.
@@ -51,10 +49,8 @@ export const bakery = {
   ],
   closedWeekdays: [0],
 
-  // PLACEHOLDER: every product price below is a sample value in XAF.
   currency: "XAF",
   currencyLabel: "FCFA",
-  pricesArePlaceholder: true,
 
   /**
    * Social handles stay as the owner confirmed them, even after the site rename.
@@ -125,7 +121,6 @@ export type ProductSize = {
   id: string;
   label: string;
   servings: string;
-  /** PLACEHOLDER sample price in XAF. */
   priceXaf: number;
 };
 
@@ -135,7 +130,6 @@ export type Product = {
   category: CategoryId;
   description: string;
   shortDescription: string;
-  /** PLACEHOLDER sample price in XAF. Replace with the real price. */
   priceXaf: number;
   unit: string;
   image: string;

@@ -3,7 +3,6 @@ import { Link, useSearchParams } from "react-router-dom";
 import { ProductCard } from "../components/ProductCard";
 import { IconSearch } from "../components/Icons";
 import {
-  bakery,
   categories,
   occasions,
   type CategoryId,
@@ -78,7 +77,6 @@ export function MenuPage({ onAdd }: Props) {
           <h1 className="page-title">Our menu</h1>
           <p className="lead">
             Choose something lovely for yourself or to share.
-            {bakery.pricesArePlaceholder ? " All prices are samples." : ""}
           </p>
         </div>
         <label className="search-field menu-search-desktop">
@@ -183,7 +181,6 @@ export function MenuPage({ onAdd }: Props) {
           <div className="section-head-row" style={{ marginTop: 16 }}>
             <p aria-live="polite">
               {visible.length} {visible.length === 1 ? "product" : "products"}
-              {bakery.pricesArePlaceholder ? " · All prices are samples" : ""}
             </p>
             <label className="desktop-sort">
               Sort by
