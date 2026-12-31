@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { ProductImage } from "../components/ProductImage";
 import { QuantityStepper } from "../components/QuantityStepper";
+import { useCatalog } from "../lib/catalog";
 import { getProduct } from "../lib/catalogStore";
 import { cartLineTotal, useCart } from "../lib/cart";
 import { formatPrice } from "../lib/format";
@@ -14,6 +15,15 @@ type Props = {
 export function CartPage({ onRemoved }: Props) {
   usePageTitle(sitePageTitle("Your cart"));
   const { items, count, total, issues, setQuantity, remove, restore } = useCart();
+  const { ready } = useCatalog();
+
+  if (!ready) {
+    return (
+      <div className="wrap page">
+        <p>Loading your cart…</p>
+      </div>
+    );
+  }
 
   if (items.length === 0) {
     return (

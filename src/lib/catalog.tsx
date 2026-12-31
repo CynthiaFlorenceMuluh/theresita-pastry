@@ -19,6 +19,7 @@ type CatalogContextValue = {
   gallery: GalleryItem[];
   source: "static" | "firestore";
   revision: number;
+  ready: boolean;
 };
 
 const CatalogContext = createContext<CatalogContextValue | null>(null);
@@ -53,7 +54,7 @@ async function loadVisibleGallery(): Promise<GalleryItem[] | null> {
   }
 }
 
-async function loadRemoteCatalog(): Promise<Omit<CatalogContextValue, "revision"> | null> {
+async function loadRemoteCatalog(): Promise<Omit<CatalogContextValue, "revision" | "ready"> | null> {
   const services = getFirebaseServices();
   if (!services) return null;
   const [remoteProducts, remoteGallery] = await Promise.all([loadVisibleProducts(), loadVisibleGallery()]);
@@ -68,11 +69,15 @@ async function loadRemoteCatalog(): Promise<Omit<CatalogContextValue, "revision"
 
 export function CatalogProvider({ children }: { children: ReactNode }) {
   const [snapshot, setSnapshot] = useState(getCatalogSnapshot);
+  const [ready, setReady] = useState(!isFirebaseConfigured());
 
   useEffect(() => subscribeCatalog(() => setSnapshot(getCatalogSnapshot())), []);
 
   useEffect(() => {
-    if (!isFirebaseConfigured()) return;
+    if (!isFirebaseConfigured()) {
+      setReady(true);
+      return;
+    }
     let cancelled = false;
     loadRemoteCatalog()
       .then((remote) => {
@@ -80,6 +85,9 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       })
       .catch(() => {
         if (!cancelled) setCatalogSnapshot(getStaticCatalog());
+      })
+      .finally(() => {
+        if (!cancelled) setReady(true);
       });
     return () => {
       cancelled = true;
@@ -92,8 +100,9 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       gallery: snapshot.gallery,
       source: snapshot.source,
       revision: snapshot.revision,
+      ready,
     }),
-    [snapshot],
+    [snapshot, ready],
   );
 
   return <CatalogContext.Provider value={value}>{children}</CatalogContext.Provider>;

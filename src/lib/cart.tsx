@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useCatalog } from "./catalog";
 import { getProduct, subscribeCatalog } from "./catalogStore";
 import { lineKey, lineUnitPrice, orderTotal, type CartLine } from "./messages";
 import { readJson, writeStorage } from "./storage";
@@ -37,7 +38,7 @@ type CartContextValue = {
 const CartContext = createContext<CartContextValue | null>(null);
 
 function normaliseLine(raw: Partial<CartLine>): CartLine | null {
-  if (typeof raw.productId !== "string" || !getProduct(raw.productId)) return null;
+  if (typeof raw.productId !== "string" || !raw.productId.trim()) return null;
   const quantity = Number(raw.quantity);
   if (!Number.isFinite(quantity) || quantity < 1) return null;
   const sizeId = typeof raw.sizeId === "string" ? raw.sizeId : undefined;
@@ -78,6 +79,7 @@ function cartIssues(items: CartLine[]): string[] {
 }
 
 export function CartProvider({ children }: { children: ReactNode }) {
+  const { ready } = useCatalog();
   const [items, setItems] = useState<CartLine[]>(() => readStoredCart());
   const [catalogTick, setCatalogTick] = useState(0);
 
@@ -86,8 +88,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (!ready) return;
+    setItems((current) => {
+      const next = current.filter((line) => Boolean(getProduct(line.productId)));
+      return next.length === current.length ? current : next;
+    });
+  }, [ready, catalogTick]);
+
+  useEffect(() => {
+    if (!ready) return;
     writeStorage(STORAGE_KEY, JSON.stringify(items));
-  }, [items]);
+  }, [items, ready]);
 
   const value = useMemo<CartContextValue>(() => {
     const count = items.reduce((sum, line) => sum + line.quantity, 0);
