@@ -23,19 +23,14 @@ type SortId = "featured" | "price-asc" | "price-desc" | "name";
 export function MenuPage({ onAdd }: Props) {
   usePageTitle(sitePageTitle("Our menu"));
   const [params, setParams] = useSearchParams();
-  const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
 
-  const { products } = useCatalog();
+  const { products, ready } = useCatalog();
+  const loading = !ready;
   const category = (params.get("category") as CategoryId | "all" | null) ?? "all";
   const occasion = (params.get("occasion") as OccasionId | null) ?? "";
   const query = params.get("q") ?? "";
   const sort = (params.get("sort") as SortId | null) ?? "featured";
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setLoading(false), 180);
-    return () => window.clearTimeout(timer);
-  }, []);
 
   useEffect(() => {
     if (occasion) writeStorage("theresitas-occasion", occasion);
@@ -180,7 +175,7 @@ export function MenuPage({ onAdd }: Props) {
 
           <div className="section-head-row" style={{ marginTop: 16 }}>
             <p aria-live="polite">
-              {visible.length} {visible.length === 1 ? "product" : "products"}
+              {loading ? "Loading the menu…" : `${visible.length} ${visible.length === 1 ? "product" : "products"}`}
             </p>
             <label className="desktop-sort">
               Sort by

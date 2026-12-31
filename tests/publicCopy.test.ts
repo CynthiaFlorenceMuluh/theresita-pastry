@@ -45,3 +45,12 @@ test("public prices use the FCFA label", () => {
   const bakerySource = readFileSync("src/config/bakery.ts", "utf8");
   assert.match(bakerySource, /currencyLabel: "FCFA"/);
 });
+
+test("menu waits for the live catalog before showing products", () => {
+  const menuSource = readFileSync("src/pages/MenuPage.tsx", "utf8");
+  const catalogSource = readFileSync("src/lib/catalog.tsx", "utf8");
+  assert.match(catalogSource, /ready/);
+  assert.match(menuSource, /const \{ products, ready \} = useCatalog\(\)/);
+  assert.match(menuSource, /const loading = !ready/);
+  assert.doesNotMatch(menuSource, /setTimeout\(\(\) => setLoading\(false\), 180\)/);
+});

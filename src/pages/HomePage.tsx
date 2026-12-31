@@ -12,7 +12,7 @@ type Props = {
 
 export function HomePage({ onAdd }: Props) {
   usePageTitle(sitePageTitle());
-  const { products, gallery } = useCatalog();
+  const { products, gallery, ready } = useCatalog();
   const featured = products.filter((product) => product.featured).slice(0, 4);
   const instagram = bakery.social.find((link) => link.id === "instagram");
 
@@ -84,9 +84,13 @@ export function HomePage({ onAdd }: Props) {
           </Link>
         </div>
         <div className="product-grid featured-grid">
-          {featured.map((product) => (
-            <ProductCard key={product.id} product={product} onAdd={onAdd} />
-          ))}
+          {ready
+            ? featured.map((product) => (
+                <ProductCard key={product.id} product={product} onAdd={onAdd} />
+              ))
+            : (
+              <p className="muted">Loading featured treats…</p>
+            )}
         </div>
       </section>
 

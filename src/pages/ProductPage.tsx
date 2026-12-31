@@ -21,7 +21,7 @@ type Props = {
 export function ProductPage({ onAdd }: Props) {
   const { productId = "" } = useParams();
   const [params] = useSearchParams();
-  const { products } = useCatalog();
+  const { products, ready } = useCatalog();
   const product = products.find((item) => item.id === productId);
   const [sizeId, setSizeId] = useState(product?.sizes?.[1]?.id ?? product?.sizes?.[0]?.id ?? "");
   const [filling, setFilling] = useState(product?.fillings?.[0] ?? "");
@@ -34,6 +34,14 @@ export function ProductPage({ onAdd }: Props) {
     if (!product) return 0;
     return unitPrice(product, sizeId || undefined);
   }, [product, sizeId]);
+
+  if (!ready) {
+    return (
+      <div className="wrap page">
+        <p>Loading this treat…</p>
+      </div>
+    );
+  }
 
   if (!product) {
     return (
