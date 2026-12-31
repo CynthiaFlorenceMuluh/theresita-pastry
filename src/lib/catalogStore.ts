@@ -1,5 +1,5 @@
 import { creations, products, type Product } from "../config/bakery";
-import { staticProductsForPublic, type GalleryItem } from "./catalogMap";
+import { staticGalleryId, staticProductsForPublic, type GalleryItem } from "./catalogMap";
 
 export type CatalogSnapshot = {
   products: Product[];
@@ -8,8 +8,8 @@ export type CatalogSnapshot = {
   revision: number;
 };
 
-const staticGallery: GalleryItem[] = creations.map((item, index) => ({
-  id: `static-${index}`,
+export const staticGallery: GalleryItem[] = creations.map((item, index) => ({
+  id: staticGalleryId(index),
   src: item.src,
   alt: item.alt,
   caption: item.caption,

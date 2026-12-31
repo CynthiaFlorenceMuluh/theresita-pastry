@@ -9,6 +9,31 @@ export type GalleryItem = {
   visible: boolean;
 };
 
+export const HIDE_MARKER_PREFIX = "marker-hide-";
+export const DELETE_MARKER_PREFIX = "marker-deleted-";
+
+export function hideMarkerId(id: string): string {
+  return `${HIDE_MARKER_PREFIX}${id}`;
+}
+
+export function deleteMarkerId(id: string): string {
+  return `${DELETE_MARKER_PREFIX}${id}`;
+}
+
+export function catalogMarkerTarget(id: string): { kind: "hide" | "delete"; id: string } | null {
+  if (id.startsWith(HIDE_MARKER_PREFIX)) return { kind: "hide", id: id.slice(HIDE_MARKER_PREFIX.length) };
+  if (id.startsWith(DELETE_MARKER_PREFIX)) return { kind: "delete", id: id.slice(DELETE_MARKER_PREFIX.length) };
+  return null;
+}
+
+export function isCatalogMarkerId(id: string): boolean {
+  return catalogMarkerTarget(id) !== null;
+}
+
+export function staticGalleryId(index: number): string {
+  return `creation-${index + 1}`;
+}
+
 export const CATEGORY_IDS: CategoryId[] = [
   "cakes",
   "cupcakes",
@@ -210,30 +235,128 @@ export function staticGalleryForPublic(list: GalleryItem[]): GalleryItem[] {
   return sortGallery(list.filter((item) => item.visible !== false));
 }
 
-/**
- * Public catalog selection for one collection.
- * `remoteVisible === null` means Firestore was unreachable.
- * An empty remote list means that collection has no public Firestore items.
- * Once Firestore returns any visible items, static copies are ignored so deletes
- * and hides (including gallery ids that do not match static ids) take effect.
- * Sold-out products (`available: false`) stay in the list when they are visible.
- */
-export function selectPublicProducts(
-  staticProducts: Product[],
-  remoteVisible: Product[] | null,
-): Product[] {
-  if (!remoteVisible || remoteVisible.length === 0) {
-    return staticProductsForPublic(staticProducts);
+function suppressedIds(remoteIds: string[]): { hidden: Set<string>; deleted: Set<string> } {
+  const hidden = new Set<string>();
+  const deleted = new Set<string>();
+  for (const id of remoteIds) {
+    const marker = catalogMarkerTarget(id);
+    if (!marker) continue;
+    if (marker.kind === "hide") hidden.add(marker.id);
+    else deleted.add(marker.id);
   }
-  return sortProducts(remoteVisible.filter((product) => product.visible !== false));
+  return { hidden, deleted };
 }
 
-export function selectPublicGallery(
-  staticGallery: GalleryItem[],
-  remoteVisible: GalleryItem[] | null,
-): GalleryItem[] {
-  if (!remoteVisible || remoteVisible.length === 0) {
-    return staticGalleryForPublic(staticGallery);
+/**
+ * Public catalog merge for one collection.
+ * `remoteVisible === null` means Firestore was unreachable, so the static list is used.
+ * Otherwise start from the static items, overlay visible Firestore docs with the same id,
+ * and append Firestore-only items. Hide/delete markers are public-readable because the
+ * deployed rules only allow reads of visible docs. Sold-out products stay listed.
+ */
+export function mergePublicProducts(staticProducts: Product[], remoteVisible: Product[] | null): Product[] {
+  if (!remoteVisible) return staticProductsForPublic(staticProducts);
+  const { hidden, deleted } = suppressedIds(remoteVisible.map((item) => item.id));
+  const overrides = new Map<string, Product>();
+  for (const product of remoteVisible) {
+    if (isCatalogMarkerId(product.id) || product.visible === false) continue;
+    overrides.set(product.id, product);
   }
-  return sortGallery(remoteVisible.filter((item) => item.visible !== false));
+  const merged = new Map<string, Product>();
+  for (const product of staticProductsForPublic(staticProducts)) {
+    if (hidden.has(product.id) || deleted.has(product.id)) continue;
+    merged.set(product.id, overrides.get(product.id) ?? product);
+  }
+  for (const [id, product] of overrides) {
+    if (hidden.has(id) || deleted.has(id)) continue;
+    merged.set(id, product);
+  }
+  return sortProducts([...merged.values()]);
+}
+
+export function mergePublicGallery(staticGallery: GalleryItem[], remoteVisible: GalleryItem[] | null): GalleryItem[] {
+  if (!remoteVisible) return staticGalleryForPublic(staticGallery);
+  const { hidden, deleted } = suppressedIds(remoteVisible.map((item) => item.id));
+  const overrides = new Map<string, GalleryItem>();
+  for (const item of remoteVisible) {
+    if (isCatalogMarkerId(item.id) || item.visible === false) continue;
+    overrides.set(item.id, item);
+  }
+  const merged = new Map<string, GalleryItem>();
+  for (const item of staticGalleryForPublic(staticGallery)) {
+    if (hidden.has(item.id) || deleted.has(item.id)) continue;
+    merged.set(item.id, overrides.get(item.id) ?? item);
+  }
+  for (const [id, item] of overrides) {
+    if (hidden.has(id) || deleted.has(id)) continue;
+    merged.set(id, item);
+  }
+  return sortGallery([...merged.values()]);
+}
+
+export function mergeAdminProducts(staticProducts: Product[], remoteProducts: Product[]): Product[] {
+  const { hidden, deleted } = suppressedIds(remoteProducts.map((item) => item.id));
+  const overrides = new Map<string, Product>();
+  for (const product of remoteProducts) {
+    if (isCatalogMarkerId(product.id)) continue;
+    overrides.set(product.id, product);
+  }
+  const merged = new Map<string, Product>();
+  for (const product of staticProducts) {
+    if (deleted.has(product.id)) continue;
+    const override = overrides.get(product.id);
+    if (override) {
+      merged.set(product.id, {
+        ...override,
+        visible: override.visible !== false && !hidden.has(product.id),
+      });
+    } else {
+      merged.set(product.id, { ...product, visible: !hidden.has(product.id) });
+    }
+  }
+  for (const [id, product] of overrides) {
+    if (deleted.has(id) || merged.has(id)) continue;
+    merged.set(id, product);
+  }
+  return sortProducts([...merged.values()]);
+}
+
+export function mergeAdminGallery(staticGallery: GalleryItem[], remoteGallery: GalleryItem[]): GalleryItem[] {
+  const { hidden, deleted } = suppressedIds(remoteGallery.map((item) => item.id));
+  const overrides = new Map<string, GalleryItem>();
+  for (const item of remoteGallery) {
+    if (isCatalogMarkerId(item.id)) continue;
+    overrides.set(item.id, item);
+  }
+  const merged = new Map<string, GalleryItem>();
+  for (const item of staticGallery) {
+    if (deleted.has(item.id)) continue;
+    const override = overrides.get(item.id);
+    if (override) {
+      merged.set(item.id, { ...override, visible: override.visible !== false && !hidden.has(item.id) });
+    } else {
+      merged.set(item.id, { ...item, visible: !hidden.has(item.id) });
+    }
+  }
+  for (const [id, item] of overrides) {
+    if (deleted.has(id) || merged.has(id)) continue;
+    merged.set(id, item);
+  }
+  return sortGallery([...merged.values()]);
+}
+
+export function productHideMarker(product: Product): Product {
+  return { ...product, id: hideMarkerId(product.id), visible: true };
+}
+
+export function productDeleteMarker(product: Product): Product {
+  return { ...product, id: deleteMarkerId(product.id), visible: true, available: false };
+}
+
+export function galleryHideMarker(item: GalleryItem): GalleryItem {
+  return { ...item, id: hideMarkerId(item.id), visible: true };
+}
+
+export function galleryDeleteMarker(item: GalleryItem): GalleryItem {
+  return { ...item, id: deleteMarkerId(item.id), visible: true };
 }

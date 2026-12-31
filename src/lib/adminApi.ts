@@ -9,16 +9,28 @@ import { creations, products, type Product } from "../config/bakery";
 import { canManageBakery } from "../config/firebase";
 import {
   assertDocSize,
+  deleteMarkerId,
+  galleryDeleteMarker,
   galleryFromDoc,
+  galleryHideMarker,
   galleryToDoc,
+  hideMarkerId,
+  isCatalogMarkerId,
+  mergeAdminGallery,
+  mergeAdminProducts,
+  productDeleteMarker,
   productFromDoc,
+  productHideMarker,
   productToDoc,
-  sortGallery,
-  sortProducts,
+  staticGalleryId,
   type GalleryItem,
 } from "./catalogMap";
+import { staticGallery } from "./catalogStore";
 import { compressImageFromUrl } from "./compressImage";
 import { getFirebaseServices } from "./firebaseApp";
+
+const STATIC_PRODUCT_IDS = new Set(products.map((product) => product.id));
+const STATIC_GALLERY_IDS = new Set(staticGallery.map((item) => item.id));
 
 export async function refreshAdminSession(): Promise<void> {
   const services = getFirebaseServices();
@@ -41,42 +53,106 @@ async function requireDb() {
   return services.db;
 }
 
-export async function listAdminProducts(): Promise<Product[]> {
+async function readAdminProducts(): Promise<Product[]> {
   const snap = await getDocs(collection(await requireDb(), "products"));
-  return sortProducts(
-    snap.docs
-      .map((item) => productFromDoc(item.id, item.data() as Record<string, unknown>))
-      .filter((item): item is Product => Boolean(item)),
-  );
+  return snap.docs
+    .map((item) => productFromDoc(item.id, item.data() as Record<string, unknown>))
+    .filter((item): item is Product => Boolean(item));
 }
 
-export async function saveAdminProduct(product: Product): Promise<void> {
+async function readAdminGallery(): Promise<GalleryItem[]> {
+  const snap = await getDocs(collection(await requireDb(), "gallery"));
+  return snap.docs
+    .map((item) => galleryFromDoc(item.id, item.data() as Record<string, unknown>))
+    .filter((item): item is GalleryItem => Boolean(item));
+}
+
+async function writeProductDoc(product: Product): Promise<void> {
   const payload = productToDoc(product);
   assertDocSize(payload);
   await setDoc(doc(await requireDb(), "products", product.id), payload);
 }
 
-export async function deleteAdminProduct(id: string): Promise<void> {
-  await deleteDoc(doc(await requireDb(), "products", id));
-}
-
-export async function listAdminGallery(): Promise<GalleryItem[]> {
-  const snap = await getDocs(collection(await requireDb(), "gallery"));
-  return sortGallery(
-    snap.docs
-      .map((item) => galleryFromDoc(item.id, item.data() as Record<string, unknown>))
-      .filter((item): item is GalleryItem => Boolean(item)),
-  );
-}
-
-export async function saveAdminGalleryItem(item: GalleryItem): Promise<void> {
+async function writeGalleryDoc(item: GalleryItem): Promise<void> {
   const payload = galleryToDoc(item);
   assertDocSize(payload);
   await setDoc(doc(await requireDb(), "gallery", item.id), payload);
 }
 
+async function clearProductMarkers(id: string): Promise<void> {
+  const db = await requireDb();
+  await Promise.all([
+    deleteDoc(doc(db, "products", hideMarkerId(id))),
+    deleteDoc(doc(db, "products", deleteMarkerId(id))),
+  ]);
+}
+
+async function clearGalleryMarkers(id: string): Promise<void> {
+  const db = await requireDb();
+  await Promise.all([
+    deleteDoc(doc(db, "gallery", hideMarkerId(id))),
+    deleteDoc(doc(db, "gallery", deleteMarkerId(id))),
+  ]);
+}
+
+export async function listAdminProducts(): Promise<Product[]> {
+  return mergeAdminProducts(products, await readAdminProducts());
+}
+
+export async function saveAdminProduct(product: Product): Promise<void> {
+  if (isCatalogMarkerId(product.id)) throw new Error("That product id is reserved.");
+  await writeProductDoc(product);
+  if (product.visible === false) {
+    await writeProductDoc(productHideMarker(product));
+    await deleteDoc(doc(await requireDb(), "products", deleteMarkerId(product.id)));
+  } else {
+    await clearProductMarkers(product.id);
+  }
+}
+
+export async function deleteAdminProduct(id: string): Promise<void> {
+  const db = await requireDb();
+  if (!STATIC_PRODUCT_IDS.has(id)) {
+    await deleteDoc(doc(db, "products", id));
+    await clearProductMarkers(id);
+    return;
+  }
+  const current =
+    (await readAdminProducts()).find((item) => item.id === id) ?? products.find((item) => item.id === id);
+  if (!current) throw new Error("Could not find that original product.");
+  await writeProductDoc({ ...current, id, visible: false });
+  await writeProductDoc(productDeleteMarker({ ...current, id }));
+  await deleteDoc(doc(db, "products", hideMarkerId(id)));
+}
+
+export async function listAdminGallery(): Promise<GalleryItem[]> {
+  return mergeAdminGallery(staticGallery, await readAdminGallery());
+}
+
+export async function saveAdminGalleryItem(item: GalleryItem): Promise<void> {
+  if (isCatalogMarkerId(item.id)) throw new Error("That gallery id is reserved.");
+  await writeGalleryDoc(item);
+  if (item.visible === false) {
+    await writeGalleryDoc(galleryHideMarker(item));
+    await deleteDoc(doc(await requireDb(), "gallery", deleteMarkerId(item.id)));
+  } else {
+    await clearGalleryMarkers(item.id);
+  }
+}
+
 export async function deleteAdminGalleryItem(id: string): Promise<void> {
-  await deleteDoc(doc(await requireDb(), "gallery", id));
+  const db = await requireDb();
+  if (!STATIC_GALLERY_IDS.has(id)) {
+    await deleteDoc(doc(db, "gallery", id));
+    await clearGalleryMarkers(id);
+    return;
+  }
+  const current =
+    (await readAdminGallery()).find((item) => item.id === id) ?? staticGallery.find((item) => item.id === id);
+  if (!current) throw new Error("Could not find that original gallery photo.");
+  await writeGalleryDoc({ ...current, id, visible: false });
+  await writeGalleryDoc(galleryDeleteMarker({ ...current, id }));
+  await deleteDoc(doc(db, "gallery", hideMarkerId(id)));
 }
 
 export async function importStaticMenu(
@@ -105,7 +181,7 @@ export async function importStaticMenu(
     onProgress?.(`Importing ${item.caption}`, Math.round((done / total) * 100));
     const photo = await compressImageFromUrl(item.src);
     const galleryItem: GalleryItem = {
-      id: `creation-${index + 1}`,
+      id: staticGalleryId(index),
       src: photo.dataUrl,
       alt: item.alt,
       caption: item.caption,
@@ -115,7 +191,12 @@ export async function importStaticMenu(
     const payload = galleryToDoc(galleryItem);
     assertDocSize(payload);
     await setDoc(doc(db, "gallery", galleryItem.id), payload);
+    await clearGalleryMarkers(galleryItem.id);
     done += 1;
+  }
+
+  for (const product of products) {
+    await clearProductMarkers(product.id);
   }
 
   onProgress?.("Import complete", 100);

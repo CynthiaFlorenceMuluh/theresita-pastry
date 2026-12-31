@@ -514,7 +514,7 @@ export function AdminPage() {
 
       <section className="stack" style={{ marginTop: 24 }}>
         <h2 className="section-title">Products</h2>
-        {products.length === 0 && <p className="muted">No Firestore products yet. Import the current menu to start.</p>}
+        {products.length === 0 && <p className="muted">No products to show.</p>}
         {products.map((product) => (
           <article key={product.id} className="admin-card">
             {product.image && <img src={product.image} alt="" />}
@@ -637,6 +637,14 @@ export function AdminPage() {
                 {saveError}
               </p>
             )}
+            <label className="admin-check">
+              <input
+                type="checkbox"
+                checked={galleryDraft.visible !== false}
+                onChange={(event) => setGalleryDraft({ ...galleryDraft, visible: event.target.checked })}
+              />
+              Show on the public gallery
+            </label>
             <button className="btn btn-primary btn-block" type="submit" disabled={busy || !galleryDraft.src}>
               Save gallery photo
             </button>
@@ -650,7 +658,29 @@ export function AdminPage() {
             <img src={item.src} alt="" />
             <div>
               <strong>{item.caption}</strong>
+              {item.visible === false && <p className="muted">Hidden</p>}
               <div className="admin-card-actions">
+                <button className="btn btn-secondary" type="button" onClick={() => setGalleryDraft(item)}>
+                  Edit
+                </button>
+                <button
+                  className="btn btn-secondary"
+                  type="button"
+                  onClick={async () => {
+                    setSaveError("");
+                    setAuthError("");
+                    try {
+                      await saveAdminGalleryItem({ ...item, visible: item.visible === false });
+                      await refresh();
+                    } catch (error) {
+                      const message = describeAdminError(error, "Could not update that gallery photo.");
+                      setSaveError(message);
+                      setAuthError(message);
+                    }
+                  }}
+                >
+                  {item.visible === false ? "Show" : "Hide"}
+                </button>
                 <button
                   className="btn btn-danger"
                   type="button"
@@ -667,7 +697,7 @@ export function AdminPage() {
                     }
                   }}
                 >
-                  Remove
+                  Delete
                 </button>
               </div>
             </div>
